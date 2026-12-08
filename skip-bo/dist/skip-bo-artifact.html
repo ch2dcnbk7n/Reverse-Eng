@@ -140,76 +140,133 @@ p { margin: 0; }
   box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
 }
 
-/* ---------- cards ---------- */
+/* ---------- cards ----------
+   Modelled on a real Skip-Bo card: a plain white face with a thin grey edge,
+   one big heavy numeral in the middle, the same number small in two corners,
+   and the printed colors: 1–4 blue, 5–8 green, 9–12 red. The wild card is a
+   white face with the orange-red SKIP-BO wordmark across it; the back is navy
+   inside a white border, with the wordmark on an orange oval. */
 .card {
   --w: 64px;
-  --band: var(--stock-edge);
+  --ink-card: #555;
   position: relative;
   width: var(--w);
   aspect-ratio: 5 / 7;
   flex: none;
   border: 0;
   padding: 0;
-  border-radius: calc(var(--w) * 0.1);
-  background:
-    radial-gradient(120% 70% at 30% 0%, rgb(255 255 255 / 0.9), transparent 60%),
-    linear-gradient(170deg, #fffefa 0%, var(--stock) 55%, #ebe4d4 100%);
-  color: var(--band);
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 1px 1px rgb(0 0 0 / 0.3), 0 calc(var(--w) * 0.08) calc(var(--w) * 0.2) rgb(0 0 0 / 0.35);
+  border-radius: calc(var(--w) * 0.09);
+  background: linear-gradient(165deg, #ffffff 0%, #ffffff 55%, #f3f1ec 100%);
+  color: var(--ink-card);
+  box-shadow:
+    inset 0 0 0 max(1px, calc(var(--w) * 0.012)) rgb(0 0 0 / 0.14),
+    0 1px 1px rgb(0 0 0 / 0.25),
+    0 calc(var(--w) * 0.06) calc(var(--w) * 0.16) rgb(0 0 0 / 0.3);
   display: grid;
   place-items: center;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
 }
-/* The printed frame and a colored band behind the big number. */
-.card::before { content: ""; position: absolute; inset: calc(var(--w) * 0.06); border: max(1px, calc(var(--w) * 0.02)) solid var(--band); border-radius: calc(var(--w) * 0.06); opacity: 0.9; pointer-events: none; }
-.card::after { content: ""; position: absolute; left: calc(var(--w) * 0.06); right: calc(var(--w) * 0.06); top: 50%; height: calc(var(--w) * 0.62); translate: 0 -50%; background: color-mix(in srgb, var(--band) 9%, transparent); pointer-events: none; }
-.card .pip { position: relative; z-index: 1; font-weight: 900; font-stretch: 112%; font-size: calc(var(--w) * 0.52); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: lining-nums; text-shadow: 0 1px 0 rgb(255 255 255 / 0.8), 0 calc(var(--w) * 0.015) 0 color-mix(in srgb, var(--band) 35%, transparent); }
-.card .corner { position: absolute; z-index: 1; font-weight: 800; font-stretch: 80%; font-size: calc(var(--w) * 0.17); line-height: 1; padding: 0 2px; background: #fcf9f2; border-radius: 2px; }
-.card .corner.tl { top: calc(var(--w) * 0.025); left: calc(var(--w) * 0.08); }
-.card .corner.br { bottom: calc(var(--w) * 0.025); right: calc(var(--w) * 0.08); transform: rotate(180deg); }
-.card.u .pip, .card.u .corner { text-decoration: underline; text-decoration-thickness: 0.08em; text-underline-offset: 0.06em; }
-.card.c-blue { --band: var(--blue); }
-.card.c-green { --band: var(--green); }
-.card.c-red { --band: var(--red); }
-.card.wild {
-  --band: #fff;
-  background:
-    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.08) 0 3px, transparent 3px 9px),
-    radial-gradient(120% 70% at 30% 0%, rgb(255 220 180 / 0.55), transparent 60%),
-    linear-gradient(170deg, #ff9246 0%, var(--accent) 50%, #d3540a 100%);
-  color: #fff;
+.card.c-blue { --ink-card: #1b55c4; }
+.card.c-green { --ink-card: #12873f; }
+.card.c-red { --ink-card: #d7192a; }
+.card .pip {
+  font-weight: 900;
+  font-stretch: 100%;
+  font-size: calc(var(--w) * 0.56);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: lining-nums;
+  color: var(--ink-card);
+  /* The printed numeral's darker rim and a soft drop. */
+  text-shadow:
+    0 calc(var(--w) * 0.012) 0 color-mix(in srgb, var(--ink-card) 70%, #000),
+    0 calc(var(--w) * 0.03) calc(var(--w) * 0.04) rgb(0 0 0 / 0.18);
+  translate: -0.02em 0;
 }
-.card.wild::before { border-color: rgb(255 255 255 / 0.8); }
-.card.wild::after { display: none; }
-.card .sb { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; line-height: 0.92; transform: rotate(-62deg); text-shadow: 0 2px 0 rgb(120 40 0 / 0.35); }
-.card .sb b { font-weight: 900; font-stretch: 125%; font-size: calc(var(--w) * 0.2); text-transform: uppercase; letter-spacing: 0.04em; }
-.card .as { position: absolute; z-index: 2; bottom: calc(var(--w) * 0.1); right: calc(var(--w) * 0.1); font-weight: 900; font-size: calc(var(--w) * 0.19); color: var(--accent); background: #fff; border-radius: 5px; min-width: 1.5em; text-align: center; padding: 0 0.15em; line-height: 1.35; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); }
+.card .corner {
+  position: absolute;
+  font-weight: 900;
+  font-stretch: 100%;
+  font-size: calc(var(--w) * 0.16);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ink-card);
+}
+.card .corner.tl { top: calc(var(--w) * 0.07); left: calc(var(--w) * 0.08); }
+.card .corner.br { bottom: calc(var(--w) * 0.07); right: calc(var(--w) * 0.08); transform: rotate(180deg); }
+.card.u .pip, .card.u .corner { text-decoration: underline; text-decoration-thickness: 0.07em; text-underline-offset: 0.08em; }
+
+/* Wild: the SKIP-BO wordmark across a white face. */
+.card.wild { background: radial-gradient(70% 55% at 50% 50%, #fff3e6 0%, #fff 70%), #fff; }
+.card .sb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.86;
+  transform: rotate(-24deg);
+}
+.card .sb b {
+  font-weight: 900;
+  font-stretch: 118%;
+  font-style: italic;
+  font-size: calc(var(--w) * 0.25);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  color: #f05a14;
+  text-shadow:
+    calc(var(--w) * 0.012) calc(var(--w) * 0.012) 0 #12235a,
+    calc(var(--w) * -0.006) calc(var(--w) * -0.006) 0 #12235a,
+    calc(var(--w) * 0.006) calc(var(--w) * -0.006) 0 #12235a,
+    calc(var(--w) * -0.006) calc(var(--w) * 0.006) 0 #12235a,
+    0 calc(var(--w) * 0.04) calc(var(--w) * 0.05) rgb(0 0 0 / 0.2);
+}
+.card .sb b + b { color: #e3141f; margin-left: calc(var(--w) * 0.18); }
+.card .as {
+  position: absolute;
+  bottom: calc(var(--w) * 0.07);
+  right: calc(var(--w) * 0.07);
+  font-weight: 900;
+  font-size: calc(var(--w) * 0.18);
+  color: #fff;
+  background: #12235a;
+  border-radius: calc(var(--w) * 0.05);
+  min-width: 1.5em;
+  text-align: center;
+  padding: 0 0.15em;
+  line-height: 1.35;
+}
+
+/* Back: navy inside a white border, the wordmark on an orange oval. */
 .card.back {
   background:
-    radial-gradient(circle at 50% 50%, transparent 0 34%, rgb(0 0 0 / 0.15) 35% 36%, transparent 37%),
-    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.06) 0 2px, transparent 2px 8px),
-    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.04) 0 2px, transparent 2px 8px),
-    linear-gradient(170deg, #1d4f8a, #10305a);
+    radial-gradient(ellipse 37% 18.5% at 50% 50%, #f26a1b 0 97%, transparent 100%),
+    radial-gradient(ellipse 40% 21% at 50% 50%, #fff 0 89%, transparent 91%),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 1.5px, transparent 1.5px 6px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.05) 0 1.5px, transparent 1.5px 6px),
+    radial-gradient(circle at 50% 40%, #24479a, #12235a 75%);
+  box-shadow:
+    inset 0 0 0 calc(var(--w) * 0.055) #fff,
+    inset 0 0 0 calc(var(--w) * 0.065) rgb(0 0 0 / 0.12),
+    0 1px 1px rgb(0 0 0 / 0.25),
+    0 calc(var(--w) * 0.06) calc(var(--w) * 0.16) rgb(0 0 0 / 0.3);
 }
-.card.back::before { border-color: rgb(255 255 255 / 0.55); }
-.card.back::after { display: none; }
-.card.back .sb { transform: rotate(-22deg); padding: calc(var(--w) * 0.06) calc(var(--w) * 0.1); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 calc(var(--w) * 0.025) #fff; }
-.card.back .sb b { color: #fff; font-size: calc(var(--w) * 0.15); }
-.card.back.done { background: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 8px), linear-gradient(170deg, #4a4f57, #2b2f35); }
-.card.back.done .sb { background: transparent; box-shadow: none; transform: none; }
-.card.back.done .sb b { color: var(--muted); font-size: calc(var(--w) * 0.14); letter-spacing: 0.12em; }
-.card.mini { --w: 30px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
-.card.mini::before, .card.tiny::before { inset: 2px; border-width: 1px; }
-.card.mini::after, .card.tiny::after { display: none; }
-.card.mini .corner, .card.tiny .corner, .card.tiny .as { display: none; }
-.card.mini .pip { font-size: calc(var(--w) * 0.5); text-shadow: none; }
-.card.mini.wild .sb b, .card.tiny.wild .sb b { font-size: 5px; letter-spacing: 0; }
-.card.mini .as { display: none; }
-.card.tiny { --w: 20px; display: inline-grid; vertical-align: middle; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4); margin: 0 3px; }
-.card.tiny .pip { font-size: 11px; text-shadow: none; }
-.slot { width: var(--w, 64px); aspect-ratio: 5 / 7; border-radius: calc(var(--w, 64px) * 0.1); border: 1.5px dashed rgb(255 255 255 / 0.18); display: grid; place-items: center; color: rgb(255 255 255 / 0.28); font-weight: 800; font-stretch: 112%; font-size: calc(var(--w, 64px) * 0.34); background: rgb(0 0 0 / 0.08); }
+.card.back .sb { transform: rotate(-24deg); }
+.card.back .sb b { font-size: calc(var(--w) * 0.15); color: #fff; text-shadow: 0 1px 0 rgb(0 0 0 / 0.3); }
+.card.back .sb b + b { color: #fff; margin-left: calc(var(--w) * 0.1); }
+.card.back.done { background: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.05) 0 1.5px, transparent 1.5px 6px), linear-gradient(170deg, #50555d, #30343a); }
+.card.back.done .sb { transform: none; }
+.card.back.done .sb b { font-style: normal; font-size: calc(var(--w) * 0.14); letter-spacing: 0.12em; color: rgb(255 255 255 / 0.6); }
+
+/* Small cards: the numeral alone. */
+.card.mini { --w: 30px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.45); }
+.card.tiny { --w: 20px; display: inline-grid; vertical-align: middle; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.4); margin: 0 3px; }
+.card.mini .corner, .card.tiny .corner, .card.tiny .as, .card.mini .as { display: none; }
+.card.mini .pip { font-size: calc(var(--w) * 0.58); text-shadow: none; }
+.card.tiny .pip { font-size: 12px; text-shadow: none; }
+.card.mini.wild .sb b, .card.tiny.wild .sb b { font-size: calc(var(--w) * 0.24); text-shadow: none; margin-left: 0; }
+.slot { width: var(--w, 64px); aspect-ratio: 5 / 7; border-radius: calc(var(--w, 64px) * 0.09); border: 1.5px dashed rgb(255 255 255 / 0.18); display: grid; place-items: center; color: rgb(255 255 255 / 0.28); font-weight: 800; font-stretch: 112%; font-size: calc(var(--w, 64px) * 0.34); background: rgb(0 0 0 / 0.08); }
 .slot.mini { --w: 30px; border-radius: 4px; font-size: 0; border-width: 1px; }
 
 /* A card flying across the table, or following your finger. */
@@ -460,7 +517,7 @@ p { margin: 0; }
 .build { --w: 74px; position: relative; background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 9px; cursor: default; border-radius: 10px; }
 .build .card, .build .slot { --w: inherit; transition: transform 0.15s, box-shadow 0.15s; }
 /* A finished pile's cards peek out under the top, more as the pile grows. */
-.build:not(.empty) .card { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 1px 1px 0 #e8e1d0, 2px 2px 0 #d6cdb9, calc(var(--fill) * 6px) calc(var(--fill) * 6px) 0 #c9bfa8, 0 12px 22px rgb(0 0 0 / 0.4); }
+.build:not(.empty) .card { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14), 1px 1px 0 #ecebe6, 2px 2px 0 #d9d6ce, calc(var(--fill) * 6px) calc(var(--fill) * 6px) 0 #c4c0b6, 0 12px 22px rgb(0 0 0 / 0.4); }
 .build .need { font-size: 10px; font-weight: 600; font-stretch: 85%; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(255 255 255 / 0.6); padding: 2px 9px; border-radius: 99px; background: rgb(0 0 0 / 0.22); white-space: nowrap; }
 .build .need b { color: var(--ink); font-weight: 800; font-size: 11px; letter-spacing: 0.04em; }
 .build.ok { cursor: pointer; }
@@ -500,7 +557,7 @@ p { margin: 0; }
 .my-stock, .my-discard { --w: 56px; position: relative; background: none; border: 0; padding: 0; display: grid; justify-items: center; cursor: pointer; }
 .my-stock .card, .my-stock .slot, .my-discard .card, .my-discard .slot { --w: inherit; grid-area: 1 / 1; transition: translate 0.18s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.15s; }
 .my-stock { --w: 66px; }
-.my-stock .stack-edge { grid-area: 1 / 1; width: var(--w); aspect-ratio: 5 / 7; border-radius: calc(var(--w) * 0.1); background: var(--stock-edge); translate: 3px 3px; box-shadow: 2px 2px 0 #b8ae97, 4px 4px 0 #9d937d, 0 8px 18px rgb(0 0 0 / 0.4); }
+.my-stock .stack-edge { grid-area: 1 / 1; width: var(--w); aspect-ratio: 5 / 7; border-radius: calc(var(--w) * 0.1); background: #e8e6e0; translate: 3px 3px; box-shadow: 2px 2px 0 #cfccc4, 4px 4px 0 #b3afa5, 0 8px 18px rgb(0 0 0 / 0.4); }
 .pile-label { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 700; font-stretch: 85%; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .stock-wrap .pile-label { color: var(--accent); }
 .pile-label .meter { width: 34px; }
