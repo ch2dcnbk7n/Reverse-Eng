@@ -161,7 +161,7 @@ export function mountApp(root, transport) {
     el.className = "fly";
     const w = Math.min(from.width, to.width * 1.3) || 60;
     el.style.cssText = `left:${from.left + (from.width - w) / 2}px;top:${from.top}px;--w:${w}px`;
-    el.innerHTML = back ? `<div class="card back"><span class="sb">SKIP<br>BO</span></div>` : cardHtml(card, { as });
+    el.innerHTML = back ? `<div class="card back"><span class="sb"><b>Skip</b><b>Bo</b></span></div>` : cardHtml(card, { as });
     fxLayer.append(el);
     const dx = to.left + to.width / 2 - (from.left + from.width / 2);
     const dy = to.top + to.height / 2 - (from.top + w * 0.74);
@@ -402,20 +402,26 @@ export function mountApp(root, transport) {
       </section>`;
   }
 
-  // Someone else's spot: their stock top and discard tops, all public.
+  // How far through their stock someone is, as a share of the cards dealt.
+  const stockSize = (v) => v.stockSize || officialStock(v.players.length);
+  const progress = (p, v) => Math.max(0, Math.min(1, 1 - p.stockCount / stockSize(v)));
+
+  // Someone else's seat: their stock top and discard tops, all public.
   function opponentHtml(p, i, v) {
     const active = v.status === "playing" && i === v.turn;
     return `<li class="opp${active ? " active" : ""}" style="--seat:${seatColor(i)}">
       <div class="opp-head">${avatarHtml(p.name, seatColor(i), p.bot)}
-        <strong class="opp-name">${esc(p.name)}</strong>
-        <span class="opp-hand" data-hand="${esc(p.id)}" title="Cards in hand">${p.handCount}</span></div>
+        <span class="opp-id"><strong class="opp-name">${esc(p.name)}</strong>
+          <span class="opp-sub">${active ? "Playing…" : `${p.stockCount} to go`}</span></span>
+        <span class="opp-hand" data-hand="${esc(p.id)}" title="${p.handCount} cards in hand" aria-label="${p.handCount} cards in hand">${"<i></i>".repeat(Math.min(5, p.handCount))}</span></div>
       <div class="opp-piles">
         <div class="mini-stock" data-stock="${esc(p.id)}" title="Stock: ${p.stockCount} left">
           ${p.stockTop ? cardHtml(p.stockTop, { cls: "mini" }) : `<div class="slot mini"></div>`}<b>${p.stockCount}</b></div>
         <div class="mini-discards">${p.discards
           .map((d, k) => `<div class="mini-discard" data-discard="${esc(p.id)}:${k}">${d.length ? cardHtml(d.at(-1), { cls: "mini" }) : `<div class="slot mini"></div>`}</div>`)
           .join("")}</div>
-      </div></li>`;
+      </div>
+      <span class="meter" aria-hidden="true"><i style="width:${(progress(p, v) * 100).toFixed(1)}%"></i></span></li>`;
   }
 
   function lastMoveHtml(v) {
@@ -448,10 +454,10 @@ export function mountApp(root, transport) {
         const top = pile.at(-1);
         const ok = card && fits(card, pile, dirOf(v));
         const cls = card ? (ok ? " ok" : " no") : "";
-        return `<button type="button" class="build${cls}" data-build="${i}" ${card ? "" : 'tabindex="-1"'}
+        return `<button type="button" class="build${cls}${top ? "" : " empty"}" data-build="${i}" ${card ? "" : 'tabindex="-1"'} style="--fill:${(pile.length / 12).toFixed(3)}"
             aria-label="Building pile ${i + 1}: ${pile.length ? `${pile.length} cards` : "empty"}, needs ${nextFor(pile, dirOf(v))}">
           ${top ? cardHtml(top, { as: top.kind === "wild" ? top.as : null }) : `<div class="slot"><span>${nextFor(pile, dirOf(v))}</span></div>`}
-          <span class="need">${pile.length ? `next ${nextFor(pile, dirOf(v))}` : "start"}</span></button>`;
+          <span class="need">${pile.length ? `Next <b>${nextFor(pile, dirOf(v))}</b>` : `Start <b>${nextFor(pile, dirOf(v))}</b>`}</span></button>`;
       })
       .join("");
 
@@ -474,8 +480,10 @@ export function mountApp(root, transport) {
       })
       .join("");
 
-    const hand = (me.hand || [])
-      .map((c, i) => cardHtml(c, { tag: "button", attrs: `type="button" data-card="${c.id}" style="--i:${i}"`, cls: `${isSel("hand", c.id) ? "sel" : ""} ${!ui.dealt || ui.newCards?.has(c.id) ? "deal" : ""}` }))
+    const held = me.hand || [];
+    const mid = (held.length - 1) / 2;
+    const hand = held
+      .map((c, i) => cardHtml(c, { tag: "button", attrs: `type="button" data-card="${c.id}" style="--i:${i};--r:${((i - mid) * 3.5).toFixed(1)}deg;--y:${(Math.abs(i - mid) ** 1.6 * 3).toFixed(1)}px"`, cls: `${isSel("hand", c.id) ? "sel" : ""} ${!ui.dealt || ui.newCards?.has(c.id) ? "deal" : ""}` }))
       .join("");
     ui.dealt = true;
     ui.newCards = null;
@@ -488,38 +496,49 @@ export function mountApp(root, transport) {
           ? "Tap a glowing building pile."
           : "Tap a card, then where it goes. Discard to end your turn.";
 
+    const meIdxColor = seatColor(meIdx);
     return `<div class="topbar">
-        <span class="room">Room <b>${esc(ui.snap.code)}</b> · Round ${v.round}${ui.snap.offline ? ' <span class="offline">Reconnecting…</span>' : ""}</span>
+        <span class="room"><span class="room-code">${esc(ui.snap.code)}</span><span class="room-meta">Round ${v.round} · ${dirOf(v) === "down" ? "12 → 1" : "1 → 12"}</span>${ui.snap.offline ? ' <span class="offline">Reconnecting…</span>' : ""}</span>
         ${tuneSwitchHtml(v)}
         <button type="button" class="link" data-do="leave">Leave</button>
       </div>
       <ul class="opps">${opps}</ul>
       <section class="center">
-        <div class="center-head">
-          <span class="draw-pile" title="Draw pile">${v.drawCount}<small>to draw</small></span>
-          <div class="center-mid">
-            <p class="turn-pill${myTurn ? " mine" : ""}" aria-live="polite">${status}</p>
-            <span class="dir-tag">${dirOf(v) === "down" ? "Counting down · 12→1" : "Counting up · 1→12"}</span>
+        <div class="table-felt">
+          <div class="center-head">
+            <p class="turn-pill${myTurn ? " mine" : ""}" aria-live="polite">${myTurn ? "" : avatarHtml(turnP.name, seatColor(v.turn), turnP.bot)}${status}</p>
           </div>
-          <span class="done-pile" title="Finished cards waiting to be reshuffled">${v.completedCount}<small>finished</small></span>
+          <div class="table-row">
+            <div class="draw-pile" title="Draw pile: ${v.drawCount} cards">
+              <span class="deck${v.drawCount ? "" : " gone"}">${v.drawCount > 1 ? '<span class="card back edge"></span>' : ""}${v.drawCount ? '<span class="card back"><span class="sb"><b>Skip</b><b>Bo</b></span></span>' : '<span class="slot"></span>'}</span>
+              <span class="pile-cap"><b>${v.drawCount}</b> to draw</span></div>
+            <div class="builds">${build}</div>
+            <div class="done-pile" title="Finished cards waiting to be reshuffled">
+              <span class="deck${v.completedCount ? "" : " gone"}">${v.completedCount ? '<span class="card back done"><span class="sb"><b>Done</b></span></span>' : '<span class="slot"></span>'}</span>
+              <span class="pile-cap"><b>${v.completedCount}</b> finished</span></div>
+          </div>
+          ${lastMoveHtml(v)}
         </div>
-        <div class="builds">${build}</div>
-        ${lastMoveHtml(v)}
       </section>
-      <section class="dock${myTurn ? " mine" : ""}">
+      <section class="dock${myTurn ? " mine" : ""}" style="--seat:${meIdxColor}">
         <div class="dock-row">
-          <button type="button" class="my-stock${isSel("stock") ? " sel" : ""}" data-stock="${esc(me.id)}" ${me.stockTop ? "" : "disabled"}
-              aria-label="Your stock pile, ${me.stockCount} left">
-            ${me.stockCount > 1 ? '<span class="stack-edge"></span>' : ""}
-            ${me.stockTop ? cardHtml(me.stockTop) : `<div class="slot"></div>`}
-            <b class="count-badge stock-count">${me.stockCount}</b>
-            <span class="pile-label">Stock</span></button>
-          <div class="my-discards">${discards}</div>
+          <div class="stock-wrap">
+            <button type="button" class="my-stock${isSel("stock") ? " sel" : ""}" data-stock="${esc(me.id)}" ${me.stockTop ? "" : "disabled"}
+                aria-label="Your stock pile, ${me.stockCount} left">
+              ${me.stockCount > 1 ? '<span class="stack-edge"></span>' : ""}
+              ${me.stockTop ? cardHtml(me.stockTop) : `<div class="slot"></div>`}
+              <b class="count-badge stock-count">${me.stockCount}</b></button>
+            <span class="pile-label">Stock <span class="meter"><i style="width:${(progress(me, v) * 100).toFixed(1)}%"></i></span></span>
+          </div>
+          <div class="discard-wrap">
+            <div class="my-discards">${discards}</div>
+            <span class="pile-label">Discard piles</span>
+          </div>
         </div>
         ${myTurn && ui.pending ? confirmHtml(me) : ""}
         <p class="hint${myTurn ? " strong" : ""}">${hint}</p>
-        <div class="hand">${hand}</div>
-        ${myTurn && !(me.hand || []).length ? `<button type="button" class="btn" data-do="pass">No cards left · end turn</button>` : ""}
+        <div class="hand" style="--n:${held.length}">${hand}</div>
+        ${myTurn && !held.length ? `<button type="button" class="btn pass-btn" data-do="pass">No cards left · end turn</button>` : ""}
       </section>
       ${v.status === "finished" ? resultsHtml(v) : ""}`;
   }
