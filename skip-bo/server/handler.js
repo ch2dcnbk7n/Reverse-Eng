@@ -93,7 +93,7 @@ export function createHandler(store, { botDelayMs = BOT_DELAY_MS } = {}) {
         const seq = data.state.seq;
         // Only move if nobody else already did while we waited for the write.
         ({ doc: data } = await update(code, (d) => ({
-          state: botToMove(d.state) && d.state.seq === seq ? retouch(d.state, safeBotStep(d.state, rng), d.tuned || {}) : d.state,
+          state: botToMove(d.state) && d.state.seq === seq ? retouch(d.state, safeBotStep(d.state, rng), d.tuned || {}, rng) : d.state,
         })));
       }
       const seq = Number(url.searchParams.get("seq"));
@@ -113,7 +113,7 @@ export function createHandler(store, { botDelayMs = BOT_DELAY_MS } = {}) {
           if (!canTune(data.state, id)) throw new GameError("Unknown action.");
           return { state: data.state, tuned: { ...tuned, [id]: !!body.action.on } };
         }
-        return { state: retouch(data.state, applyAction(data.state, id, body.action, rng), tuned) };
+        return { state: retouch(data.state, applyAction(data.state, id, body.action, rng), tuned, rng) };
       });
       return { view: decorate(viewFor(doc.state, id), doc.state, id, doc.tuned || {}) };
     },

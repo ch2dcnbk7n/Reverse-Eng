@@ -96,7 +96,9 @@ test("Z can turn it off at any point, including mid-game and on someone else's t
   assert.deepEqual(after, before);
 });
 
-// Plays Z the way a person chasing their stock would.
+// Plays Z the way a person chasing their stock would: from hand or discard
+// tops, the card that brings a pile closest to the stock card, and at the end
+// of the turn discards the card least likely to help.
 function greedyStep(s) {
   const z = s.players[s.turn];
   const top = z.stock.at(-1);
@@ -110,51 +112,131 @@ function greedyStep(s) {
     for (let v = E.stepAfter(E.nextFor(pile, dir), dir); v !== top.n && steps < 13; v = E.stepAfter(v, dir)) steps++;
     return steps;
   };
+  const sources = [
+    ...z.discards.map((d, index) => d.length && { card: d.at(-1), from: { type: "discard", index } }),
+    ...z.hand.map((card) => ({ card, from: { type: "hand", cardId: card.id } })),
+  ].filter(Boolean);
   let best = null;
-  for (const card of z.hand) {
+  for (const src of sources) {
     s.build.forEach((pile, i) => {
-      if (!E.fits(card, pile, dir)) return;
-      const score = gap(pile) + (card.kind === "wild" ? 0.5 : 0);
-      if (!best || score < best.score) best = { card, i, score };
+      if (!E.fits(src.card, pile, dir)) return;
+      const score = gap(pile) + (src.card.kind === "wild" ? 0.5 : 0) - (src.from.type === "discard" ? 0.25 : 0);
+      if (!best || score < best.score) best = { ...src, i, score };
     });
   }
-  if (best) return E.play(s, z.id, { type: "hand", cardId: best.card.id }, best.i);
-  return z.hand.length ? E.discard(s, z.id, z.hand.at(-1).id, 0) : E.pass(s, z.id);
+  if (best) return E.play(s, z.id, best.from, best.i);
+  if (!z.hand.length) return E.pass(s, z.id);
+  // Discard the number farthest from what any pile needs; keep Skip-Bo cards.
+  const far = (c) => (c.kind === "wild" ? -1 : Math.min(...s.build.map((pile) => {
+    let d = 0;
+    for (let v = E.nextFor(pile, dir); v !== c.n && d < 13; v = E.stepAfter(v, dir)) d++;
+    return d;
+  })));
+  const card = z.hand.reduce((a, b) => (far(b) > far(a) ? b : a));
+  return E.discard(s, z.id, card.id, 0);
 }
 
-test("switched on, Z plays a stock card on nearly every turn; draws and reshuffles look normal", () => {
-  const rate = (on, dir = "up") => {
-    let turns = 0, scored = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      const rng = seeded(seed);
-      const tuned = on ? { z: true } : {};
-      let s = E.setDirection(E.addBot(E.createGame("z", "Z"), "z"), "z", dir);
-      s = retouch(s, E.startGame(s, "z", rng), tuned);
-      let seen = 0, steps = 0;
-      while (s.status === "playing" && seen < 3 && steps++ < 3000) {
-        const step = s.players[s.turn].id === "z" ? greedyStep : (x) => safeBotStep(x, rng);
-        const zTurn = s.players[s.turn].id === "z";
-        const before = s.players[0].stock.length;
-        do {
-          const prev = s;
-          s = retouch(prev, step(prev), tuned);
-          assert.equal(total(s), 162);
-          assert.ok(s.players.every((p) => p.hand.length <= 5));
-        } while (s.status === "playing" && zTurn && s.players[s.turn].id === "z" && steps++ < 3000);
-        if (zTurn) {
-          turns++;
-          seen++;
-          if (s.players[0].stock.length < before) scored++;
-        }
+// Plays whole games of Z (played by greedyStep) against bots.
+function games(bots, on, count = 40) {
+  let wins = 0, turns = 0, scored = 0;
+  for (let seed = 1; seed <= count; seed++) {
+    const rng = seeded(seed * 7 + bots);
+    const tuned = on ? { z: true } : {};
+    let s = E.createGame("z", "Z");
+    for (let b = 0; b < bots; b++) s = E.addBot(s, "z");
+    s = retouch(s, E.startGame(s, "z", rng), tuned, rng);
+    let steps = 0;
+    while (s.status === "playing" && steps++ < 20000) {
+      if (s.players[s.turn].id !== "z") {
+        s = retouch(s, safeBotStep(s, rng), tuned, rng);
+        continue;
       }
+      const before = s.players[0].stock.length;
+      do {
+        const prev = s;
+        s = retouch(prev, greedyStep(prev), tuned, rng);
+        assert.equal(total(s), 162);
+        assert.ok(s.players.every((p) => p.hand.length <= 5));
+      } while (s.status === "playing" && s.players[s.turn].id === "z");
+      turns++;
+      if (s.players[0].stock.length < before) scored++;
     }
-    return scored / turns;
-  };
-  for (const dir of ["up", "down"]) {
-    const on = rate(true, dir);
-    const off = rate(false, dir);
-    console.log(`# counting ${dir}: stock card played on ${(on * 100).toFixed(0)}% of Z's turns switched on, ${(off * 100).toFixed(0)}% off`);
-    assert.ok(on >= 0.9);
-    assert.ok(off < on);
+    if (s.winners.includes("z")) wins++;
   }
+  return { win: wins / count, rate: scored / turns };
+}
+
+test("switched on, Z wins nearly every game without playing a stock card every single turn", () => {
+  for (const bots of [1, 3]) {
+    const on = games(bots, true);
+    const off = games(bots, false);
+    console.log(`# ${bots} bot(s): Z wins ${(on.win * 100).toFixed(0)}% on, ${(off.win * 100).toFixed(0)}% off; stock card on ${(on.rate * 100).toFixed(0)}% of turns on, ${(off.rate * 100).toFixed(0)}% off`);
+    assert.ok(on.win >= 0.85, "Z wins");
+    assert.ok(on.rate < 0.9, "but doesn't hit the stock every turn, which would look rigged");
+    assert.ok(on.rate > off.rate + 0.2);
+  }
+});
+
+test("counting down works too", () => {
+  const rng = seeded(5);
+  let s = E.setDirection(E.addBot(E.createGame("z", "Z"), "z"), "z", "down");
+  s = retouch(s, E.startGame(s, "z", rng), { z: true }, rng);
+  let steps = 0;
+  while (s.status === "playing" && steps++ < 20000) {
+    const prev = s;
+    s = retouch(prev, s.players[s.turn].id === "z" ? greedyStep(prev) : safeBotStep(prev, rng), { z: true }, rng);
+    assert.equal(total(s), 162);
+  }
+  assert.equal(s.status, "finished");
+});
+
+test("cards Z trades away go back to random places, so other players' draws stay fair", () => {
+  // Where in the draw pile each traded-away card lands (0 = bottom, 1 = top),
+  // and how often one lands where the next player draws from.
+  const spots = [];
+  let nearTop = 0, slots = 0;
+  for (let seed = 1; spots.length < 1500 && seed < 5000; seed++) {
+    const rng = seeded(seed);
+    let s = E.addBot(E.createGame("z", "Z"), "z");
+    const dealt = E.startGame(s, "z", rng);
+    if (dealt.players[dealt.turn].id !== "z") continue;
+    const fresh = dealt.players[0].hand.map((c) => c.id);
+    const after = retouch(s, structuredClone(dealt), { z: true }, rng);
+    const kept = new Set(after.players[0].hand.map((c) => c.id));
+    const pile = after.drawPile;
+    for (const id of fresh) {
+      if (kept.has(id)) continue;
+      const at = pile.findIndex((c) => c.id === id);
+      assert.ok(at >= 0, "traded cards go back into the draw pile");
+      spots.push(at / (pile.length - 1));
+      if (at >= pile.length - 5) nearTop++;
+    }
+    slots += 5;
+  }
+  const mean = spots.reduce((a, b) => a + b, 0) / spots.length;
+  assert.ok(spots.length > 300);
+  assert.ok(mean > 0.45 && mean < 0.55, `average spot ${mean.toFixed(2)} is mid-pile`);
+  // A pile of ~100 cards: a card lands in the top 5 about 5% of the time.
+  assert.ok(nearTop / spots.length < 0.09, `only ${((nearTop / spots.length) * 100).toFixed(1)}% land on top`);
+});
+
+test("only the first person named Z gets the switch; a second Z and bots never do", async () => {
+  const { call } = client();
+  const z = (await call("create", { name: "Z" })).data;
+  const z2 = (await call("join", { code: z.code, name: "Z" })).data;
+  await call("act", { code: z.code, token: z.token, action: { type: "addBot" } });
+  const v1 = (await call(`state?code=${z.code}&token=${z.token}&seq=-1`)).data.view;
+  const v2 = (await call(`state?code=${z.code}&token=${z2.token}&seq=-1`)).data.view;
+  assert.ok(v1.tune);
+  assert.equal(v2.tune, undefined);
+  const tryIt = await call("act", { code: z.code, token: z2.token, action: { type: "tune", on: true } });
+  assert.equal(tryIt.status, 400);
+});
+
+test("with the switch off, or for anyone but Z, nothing changes", () => {
+  const rng = seeded(9);
+  let s = E.addBot(E.addPlayer(E.createGame("a", "Ana"), "z", "Z"), "a");
+  const dealt = E.startGame(s, "a", rng);
+  assert.deepEqual(retouch(s, structuredClone(dealt), {}, rng), dealt);
+  assert.deepEqual(retouch(s, structuredClone(dealt), { a: true }, rng), dealt, "turning it on for someone else does nothing");
 });
