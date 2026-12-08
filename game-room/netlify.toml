@@ -1,0 +1,9 @@
+# Set the Netlify base directory to `game-room`. The build copies each game
+# listed in games.json from its own folder, so the games themselves stay as
+# they are.
+[build]
+  publish = "dist"
+  command = "npm run build && npm test"
+
+[functions]
+  node_bundler = "esbuild"

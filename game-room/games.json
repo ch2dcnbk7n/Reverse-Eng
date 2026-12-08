@@ -1,0 +1,22 @@
+{
+  "games": [
+    {
+      "slug": "phase-ten",
+      "name": "Phase Ten",
+      "folder": "../phase-ten",
+      "store": "phase-ten-games",
+      "blurb": "Work through ten phases of sets and runs. First to finish phase ten wins.",
+      "players": "2–6 players",
+      "color": "#7a6cff"
+    },
+    {
+      "slug": "skip-bo",
+      "name": "Skip-Bo",
+      "folder": "../skip-bo",
+      "store": "skip-bo-games",
+      "blurb": "Build piles from 1 to 12 and race to empty your stock pile first.",
+      "players": "2–6 players",
+      "color": "#f2711c"
+    }
+  ]
+}
