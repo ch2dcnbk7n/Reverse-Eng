@@ -28,11 +28,11 @@ function cardHtml(card, { tag = "div", attrs = "", cls = "", as = null } = {}) {
   if (!card) return "";
   if (card.kind === "wild") {
     return `<${tag} class="card wild ${cls}" ${attrs} aria-label="Skip-Bo${as ? ` as ${as}` : ""}">
-      <span class="sb"><b>Skip</b><b>Bo</b></span>${as ? `<span class="as">${as}</span>` : ""}</${tag}>`;
+      <span class="corner tl">SB</span><span class="corner tr">SB</span><span class="sb"><b>Skip</b><b>Bo</b></span><span class="corner bl">SB</span><span class="corner br">SB</span>${as ? `<span class="as">${as}</span>` : ""}</${tag}>`;
   }
   // 6 and 9 are underlined, as on printed cards, so upside-down corners read right.
   return `<${tag} class="card c-${band(card.n)}${card.n === 6 || card.n === 9 ? " u" : ""} ${cls}" ${attrs} aria-label="${card.n}">
-    <span class="corner tl">${card.n}</span><span class="pip">${card.n}</span><span class="corner br">${card.n}</span></${tag}>`;
+    <span class="corner tl">${card.n}</span><span class="corner tr">${card.n}</span><span class="pip">${card.n}</span><span class="corner bl">${card.n}</span><span class="corner br">${card.n}</span></${tag}>`;
 }
 
 function avatarHtml(name, color, bot = false, extra = "") {
