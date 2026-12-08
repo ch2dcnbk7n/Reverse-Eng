@@ -413,7 +413,7 @@ export function mountApp(root, transport) {
       <div class="opp-head">${avatarHtml(p.name, seatColor(i), p.bot)}
         <span class="opp-id"><strong class="opp-name">${esc(p.name)}</strong>
           <span class="opp-sub">${active ? "Playing…" : `${p.stockCount} to go`}</span></span>
-        <span class="opp-hand" data-hand="${esc(p.id)}" title="${p.handCount} cards in hand" aria-label="${p.handCount} cards in hand">${"<i></i>".repeat(Math.min(5, p.handCount))}</span></div>
+        <span class="opp-hand" data-hand="${esc(p.id)}" title="${p.handCount} cards in hand" aria-label="${p.handCount} cards in hand">${"<i></i>".repeat(Math.min(5, p.handCount))}<b class="hand-count">${p.handCount}</b></span></div>
       <div class="opp-piles">
         <div class="mini-stock" data-stock="${esc(p.id)}" title="Stock: ${p.stockCount} left">
           ${p.stockTop ? cardHtml(p.stockTop, { cls: "mini" }) : `<div class="slot mini"></div>`}<b>${p.stockCount}</b></div>

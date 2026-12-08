@@ -474,8 +474,10 @@ p { margin: 0; }
 .opp-sub { font-size: 10px; font-weight: 600; font-stretch: 85%; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .opp.active .opp-sub { color: var(--seat); }
 /* Their hand: one sliver per card. */
-.opp-hand { display: inline-flex; align-items: flex-end; height: 16px; padding-right: 2px; }
+.opp-hand { display: inline-flex; align-items: flex-end; height: 18px; padding-right: 2px; }
 .opp-hand i { width: 9px; height: 13px; border-radius: 2px; background: linear-gradient(170deg, #2a5f9e, #163a66); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); margin-left: -4px; rotate: calc(var(--k, 0) * 1deg); }
+.opp-hand .hand-count { margin-left: 5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--ink); color: var(--room); font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; align-self: center; box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); }
+.opp-hand .hand-count:only-child { margin-left: 0; background: var(--raise); color: var(--muted); box-shadow: none; }
 .opp-hand i:nth-child(1) { --k: -14; }
 .opp-hand i:nth-child(2) { --k: -7; }
 .opp-hand i:nth-child(4) { --k: 7; }
