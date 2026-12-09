@@ -831,15 +831,21 @@ export function createBoard3D({ icons: svgIcons, onSpaceClick }) {
     }
   }
 
-  function slotTargets() {
+  // Where each piece should rest, based on the space it is *shown* on (not the
+  // space the game says it's on, which it may still be walking to). `extra`
+  // pretends one piece has already arrived somewhere, for its final hop.
+  function slotTargets(extra) {
+    const byId = Object.fromEntries(view.players.map((p) => [p.id, p]));
     const groups = {};
-    for (const p of view.players) if (!p.out) (groups[p.pos] ||= []).push(p);
-    const out = {};
-    for (const list of Object.values(groups)) {
-      const inside = list.filter((p) => p.inCell);
-      const outside = list.filter((p) => !p.inCell);
-      for (const set of [inside, outside]) set.forEach((p, k) => (out[p.id] = slotFor(p.pos, k, set.length, p.inCell)));
+    for (const t of tokens.values()) {
+      const p = byId[t.id];
+      if (!p || p.out) continue;
+      const at = extra && extra.id === t.id ? extra.space : t.at;
+      const inCell = at === p.pos && p.inCell;
+      (groups[`${at}:${inCell ? 1 : 0}`] ||= []).push({ id: t.id, at, inCell });
     }
+    const out = {};
+    for (const set of Object.values(groups)) set.forEach((q, k) => (out[q.id] = slotFor(q.at, k, set.length, q.inCell)));
     return out;
   }
 
@@ -994,7 +1000,7 @@ export function createBoard3D({ icons: svgIcons, onSpaceClick }) {
       if (!t.hop && t.queue.length && now >= t.startAt) {
         const next = t.queue.shift();
         const final = !t.queue.length;
-        const [tx, tz] = final && targets[t.id] ? targets[t.id] : centerOf(next);
+        const [tx, tz] = final ? slotTargets({ id: t.id, space: next })[t.id] : centerOf(next);
         const from = t.root.position.clone();
         const dist = Math.hypot(tx - from.x, tz - from.z);
         const jump = dist > 1.8;
@@ -1104,6 +1110,7 @@ export function createBoard3D({ icons: svgIcons, onSpaceClick }) {
       });
     },
     resetView,
+    positions: () => [...tokens.values()].map((t) => ({ id: t.id, at: t.at, x: +t.root.position.x.toFixed(2), z: +t.root.position.z.toFixed(2) })),
     dispose() {
       disposed = true;
       ro.disconnect();
