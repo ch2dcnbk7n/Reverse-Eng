@@ -331,3 +331,33 @@ input:focus-visible, .btn:focus-visible, .space:focus-visible { outline: 3px sol
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- 3D board ---------- */
+.b3d-col { min-width: 0; }
+.b3d { position: relative; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 35%, #2a3f6e 0%, #16223f 55%, #0d1424 100%);
+  border: 1px solid var(--line); box-shadow: inset 0 0 80px #0008; }
+.b3d-host { width: 100%; height: clamp(360px, calc(100vh - 250px), 760px); touch-action: pan-y; }
+.board3d-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.board3d-canvas:active { cursor: grabbing; }
+.b3d-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.tool { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #ffffff30; background: #0b1428b0; color: var(--ink); font-size: 1.2rem; cursor: pointer; backdrop-filter: blur(4px); }
+.b3d-hint { position: absolute; left: 12px; bottom: 8px; margin: 0; font-size: 0.75rem; color: #c7d0e6b0; pointer-events: none; }
+.hud { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; min-height: 92px; justify-content: center; }
+.hud .round-pill { font-size: 0.85rem; padding: 3px 12px; }
+.hud .prompt { gap: 8px; }
+.hud .prompt .status { font-size: 1.12rem; gap: 8px; }
+.hud .prompt .status.big { font-size: 1.5rem; }
+.hud .prompt .sub { font-size: 0.92rem; }
+.hud .prompt .btn { min-height: 44px; font-size: 1rem; padding: 8px 18px; border-radius: 11px; }
+.hud .prompt .btn.big { min-height: 50px; font-size: 1.1rem; padding: 10px 28px; }
+.hud .prompt .row { gap: 8px; }
+.hud .drawn { width: min(420px, 100%); border-radius: 12px; padding: 10px 14px; border-top-width: 8px; }
+.hud .drawn-head { font-size: 0.78rem; margin-bottom: 4px; }
+.hud .drawn-text { font-size: 1rem; }
+.view-toggle { margin-left: auto; margin-right: 6px; }
+@media (max-width: 700px) {
+  .b3d-host { height: auto; aspect-ratio: 1 / 0.94; }
+  .b3d { border-radius: 16px; }
+}

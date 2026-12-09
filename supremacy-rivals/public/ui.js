@@ -94,7 +94,29 @@ function createFx(layer) {
 }
 
 export function mountApp(root, transport) {
-  const ui = { snap: { screen: "loading" }, busy: false, shown: {}, walking: {}, lastEvent: null, sheet: null, trade: null, rolling: false };
+  const ui = { snap: { screen: "loading" }, busy: false, shown: {}, walking: {}, lastEvent: null, sheet: null, trade: null, rolling: false, b3: null };
+  let flatPref = false;
+  try {
+    flatPref = localStorage.getItem("sr-view") === "flat";
+  } catch {}
+  ui.flat = flatPref;
+  const use3d = () => !!ui.b3 && !ui.flat;
+  // Load the 3D board in the background; the flat board shows until it's ready
+  // and stays as the fallback where WebGL isn't available.
+  import("./board3d.js")
+    .then((m) => {
+      if (!m.webglAvailable()) return;
+      ui.b3 = m.createBoard3D({
+        icons: ICON,
+        onSpaceClick: (i) => {
+          ui.sheet = { kind: "space", space: i };
+          renderSheet();
+        },
+      });
+      ui.bodyHtml = null;
+      render();
+    })
+    .catch(() => {});
 
   root.innerHTML = `<main class="wrap"></main>
     <div class="sheet-layer"></div>
@@ -149,13 +171,15 @@ export function mountApp(root, transport) {
     const firstLook = ui.lastEvent === null;
     ui.lastEvent = v.eventNo;
     for (const p of v.players) if (firstLook || ui.shown[p.id] === undefined) ui.shown[p.id] = p.pos;
-    if (fresh.some((e) => e.kind === "dice")) {
+    const roll = fresh.filter((e) => e.kind === "dice").pop();
+    if (roll && use3d() && !reduceMotion()) ui.b3.roll(roll.dice);
+    if (roll) {
       ui.rolling = true;
       clearTimeout(ui.rollT);
       ui.rollT = setTimeout(() => {
         ui.rolling = false;
         render();
-      }, reduceMotion() ? 0 : 650);
+      }, reduceMotion() ? 0 : use3d() ? 950 : 650);
     }
     // Walk each piece along the board, one space at a time, or jump it.
     const moves = fresh.filter((e) => e.kind === "move");
@@ -176,7 +200,10 @@ export function mountApp(root, transport) {
         } else path.push(m.to);
         at = m.to;
       }
-      walk(p.id, path);
+      if (use3d()) {
+        ui.b3.walk(p.id, path, ui.rolling ? 950 : 0);
+        ui.shown[p.id] = p.pos;
+      } else walk(p.id, path);
     }
   }
 
@@ -249,6 +276,11 @@ export function mountApp(root, transport) {
   }
 
   function boardHtml(v) {
+    if (use3d())
+      return `<div class="b3d-col"><div class="b3d"><div class="b3d-host"></div>
+        <div class="b3d-tools"><button type="button" class="tool" data-do="reset-view" title="Reset the view">⟲</button></div>
+        <p class="b3d-hint">Drag to turn the board · tap a space for details</p></div>
+        <div class="hud">${hudHtml(v)}</div></div>`;
     const spaces = SPACES.map((_, i) => spaceHtml(v, i)).join("");
     const tokens = v.players.filter((p) => !p.out).map((p) => `<span class="board-token" data-pid="${esc(p.id)}">${tokenHtml(p)}</span>`).join("");
     return `<div class="board-wrap"><div class="board">${spaces}
@@ -272,6 +304,15 @@ export function mountApp(root, transport) {
         ${card}
         <div class="prompt">${promptHtml(v, me, myTurn, turnP)}</div>
       </div>`;
+  }
+
+  function hudHtml(v) {
+    const me = meOf(v);
+    const turnP = v.players[v.turn];
+    const myTurn = v.status === "playing" && turnP.id === v.me;
+    const card = v.card && !ui.rolling ? cardHtml(v.card) : "";
+    return `${v.mode === "fast" ? `<p class="round-pill">Round ${Math.min(v.round, v.maxRounds || FAST_ROUNDS)} of ${v.maxRounds || FAST_ROUNDS}</p>` : ""}
+      ${card}<div class="prompt">${ui.rolling ? `<p class="status">Rolling…</p>` : promptHtml(v, me, myTurn, turnP)}</div>`;
   }
 
   function cardHtml(c) {
@@ -408,6 +449,7 @@ export function mountApp(root, transport) {
   function gameHtml(v) {
     return `<div class="topbar">
         <span class="room"><span class="room-code">${esc(ui.snap.code)}</span>${ui.snap.offline ? ' <span class="offline">Reconnecting…</span>' : ""}</span>
+        ${ui.b3 ? `<button type="button" class="link view-toggle" data-do="toggle-view">${ui.flat ? "3D board" : "Flat board"}</button>` : ""}
         <button type="button" class="link" data-do="${v.status === "playing" && !meOf(v).out ? "resign" : "leave"}">${v.status === "playing" && !meOf(v).out ? "Leave game" : "Leave"}</button>
       </div>
       <div class="game">
@@ -605,6 +647,7 @@ export function mountApp(root, transport) {
     main.className = `wrap screen-${s.screen === "game" ? (s.view.status === "lobby" ? "lobby" : "game") : s.screen}${ui.busy ? " busy" : ""}`;
     if (body === ui.bodyHtml) {
       placeTokens();
+      mount3d();
       if (!(ui.sheet && ui.sheet.kind === "trade" && sheetLayer.firstChild)) renderSheet();
       return;
     }
@@ -613,9 +656,17 @@ export function mountApp(root, transport) {
     if (sideScroll) main.querySelector(".side").scrollTop = sideScroll;
     if (focusId) document.getElementById(focusId)?.focus();
     placeTokens();
+    mount3d();
     requestAnimationFrame(() => main.querySelector(".board")?.classList.add("settled"));
     // Don't rebuild the trade form while someone is filling it in.
     if (!(ui.sheet && ui.sheet.kind === "trade" && sheetLayer.firstChild)) renderSheet();
+  }
+
+  function mount3d() {
+    const host = main.querySelector(".b3d-host");
+    if (!host || !use3d()) return;
+    ui.b3.mount(host);
+    ui.b3.sync(ui.snap.view);
   }
 
   // ---------- events ----------
@@ -699,6 +750,16 @@ export function mountApp(root, transport) {
           await transport.act({ type: "leave" });
           await transport.leave();
         });
+      case "toggle-view":
+        ui.flat = !ui.flat;
+        try {
+          localStorage.setItem("sr-view", ui.flat ? "flat" : "3d");
+        } catch {}
+        for (const p of v.players) ui.shown[p.id] = p.pos;
+        ui.bodyHtml = null;
+        return render();
+      case "reset-view":
+        return ui.b3?.resetView();
       case "close":
         ui.sheet = null;
         return renderSheet();
