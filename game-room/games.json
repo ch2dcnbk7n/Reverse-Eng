@@ -17,6 +17,15 @@
       "blurb": "Build piles from 1 to 12 and race to empty your stock pile first.",
       "players": "2–6 players",
       "color": "#f2711c"
+    },
+    {
+      "slug": "supremacy-rivals",
+      "name": "Supremacy Rivals",
+      "folder": "../supremacy-rivals",
+      "store": "supremacy-rivals-games",
+      "blurb": "Buy up the city, build towers and charge rent until your rivals go broke. Full or fast game.",
+      "players": "2–6 players",
+      "color": "#f6c343"
     }
   ]
 }
